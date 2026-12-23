@@ -1,0 +1,134 @@
+Script started on 2026-12-21 01:54:42+00:00 [TERM="dumb" TTY="/dev/pts/0" COLUMNS="120" LINES="50"]
+student@vm:~$ # Setup: the VM root disk has no partitions/labels, so build a 300 MB practice disk (loop device)
+student@vm:~$ truncate -s 300M practice.img
+student@vm:~$ sudo losetup -fP --show practice.img
+/dev/loop0
+student@vm:~$ printf 'label: dos\n,100M,83\n,100M,83\n,\n' | sudo sfdisk -q /dev/loop0
+student@vm:~$ sudo partx -a /dev/loop0
+student@vm:~$ sudo mkfs.ext4 -q -L OS_DATA /dev/loop0p1
+student@vm:~$ sudo mkfs.ext3 -q -L SHARED /dev/loop0p2
+student@vm:~$ sudo mkfs.ext2 -q -L ARCHIVE /dev/loop0p3
+student@vm:~$ mkdir -p mnt/data mnt/share mnt/archive
+student@vm:~$ sudo mount /dev/loop0p1 mnt/data
+student@vm:~$ sudo mount /dev/loop0p2 mnt/share
+student@vm:~$ sudo mount -o ro /dev/loop0p3 mnt/archive
+student@vm:~$ sudo dd if=/dev/zero of=mnt/share/backup.bin bs=1M count=70 status=none
+student@vm:~$ sudo dd if=/dev/zero of=mnt/data/logs.bin bs=1M count=20 status=none
+student@vm:~$ # Task 5.1
+student@vm:~$ lsblk
+NAME      MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+loop0       7:0    0  300M  0 loop 
+|-loop0p1 259:0    0  100M  0 part /home/student/mnt/data
+|-loop0p2 259:1    0  100M  0 part /home/student/mnt/share
+`-loop0p3 259:2    0   99M  0 part /home/student/mnt/archive
+zram0     253:0    0    0B  0 disk 
+vda       254:0    0  256G  0 disk /
+vdb       254:16   0  9.9M  1 disk /opt/rclone
+vdc       254:32   0  868K  1 disk /mnt/skills/public
+vdd       254:48   0  8.9M  1 disk /mnt/skills/examples
+vde       254:64   0  9.9M  1 disk 
+student@vm:~$ sudo fdisk -l /dev/loop0
+Disk /dev/loop0: 300 MiB, 314572800 bytes, 614400 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: dos
+Disk identifier: 0xe69f084a
+
+Device       Boot  Start    End Sectors  Size Id Type
+/dev/loop0p1        2048 206847  204800  100M 83 Linux
+/dev/loop0p2      206848 411647  204800  100M 83 Linux
+/dev/loop0p3      411648 614399  202752   99M 83 Linux
+student@vm:~$ # Task 5.2
+student@vm:~$ sudo blkid /dev/loop0p1 /dev/loop0p2 /dev/loop0p3
+/dev/loop0p1: LABEL="OS_DATA" UUID="77e70dc7-41dc-480b-9fad-89656b0023f3" BLOCK_SIZE="4096" TYPE="ext4" PARTUUID="e69f084a-01"
+/dev/loop0p2: LABEL="SHARED" UUID="129d0d08-7479-465c-bc41-9ee8247aa9f2" BLOCK_SIZE="4096" TYPE="ext3" PARTUUID="e69f084a-02"
+/dev/loop0p3: LABEL="ARCHIVE" UUID="a29eb1e1-102f-4292-a5eb-73948672dcdc" BLOCK_SIZE="4096" TYPE="ext2" PARTUUID="e69f084a-03"
+student@vm:~$ sudo blkid -s LABEL -s TYPE /dev/loop0p1 /dev/loop0p2 /dev/loop0p3
+/dev/loop0p1: LABEL="OS_DATA" TYPE="ext4"
+/dev/loop0p2: LABEL="SHARED" TYPE="ext3"
+/dev/loop0p3: LABEL="ARCHIVE" TYPE="ext2"
+student@vm:~$ # Task 5.3
+student@vm:~$ sudo blkid /dev/loop0p1
+/dev/loop0p1: LABEL="OS_DATA" UUID="77e70dc7-41dc-480b-9fad-89656b0023f3" BLOCK_SIZE="4096" TYPE="ext4" PARTUUID="e69f084a-01"
+student@vm:~$ sudo tune2fs -l /dev/loop0p1 | grep -E 'volume name|UUID'
+Filesystem volume name:   OS_DATA
+Filesystem UUID:          77e70dc7-41dc-480b-9fad-89656b0023f3
+student@vm:~$ findmnt -o SOURCE,TARGET,FSTYPE /dev/loop0p1
+SOURCE       TARGET                 FSTYPE
+/dev/loop0p1 /home/student/mnt/data ext4
+student@vm:~$ # Task 5.4
+student@vm:~$ findmnt -t ext4,ext3,ext2
+TARGET                      SOURCE       FSTYPE OPTIONS
+/                           /dev/vda     ext4   rw,relatime,discard,nobarrier,no_prefetch_block_bitmaps,resv_strict,resu
+|-/home/student/mnt/data    /dev/loop0p1 ext4   rw,relatime
+|-/home/student/mnt/share   /dev/loop0p2 ext3   rw,relatime
+`-/home/student/mnt/archive /dev/loop0p3 ext2   ro,relatime
+student@vm:~$ mount | grep -E '^/dev/(vda|loop0p)'
+/dev/vda on / type ext4 (rw,relatime,discard,nobarrier,no_prefetch_block_bitmaps,resv_strict,resuid=65534,resgid=65534)
+/dev/loop0p1 on /home/student/mnt/data type ext4 (rw,relatime)
+/dev/loop0p2 on /home/student/mnt/share type ext3 (rw,relatime)
+/dev/loop0p3 on /home/student/mnt/archive type ext2 (ro,relatime)
+student@vm:~$ # Task 5.5
+student@vm:~$ df -hT -x tmpfs -x squashfs -x fuse.rclone
+Filesystem     Type  Size  Used Avail Use% Mounted on
+/dev/vda       ext4  252G  6.5G  9.9G  40% /
+/dev/loop0p1   ext4   90M   21M   63M  25% /home/student/mnt/data
+/dev/loop0p2   ext3   90M   71M   15M  83% /home/student/mnt/share
+/dev/loop0p3   ext2   93M   24K   88M   1% /home/student/mnt/archive
+student@vm:~$ df -h -x tmpfs -x squashfs -x fuse.rclone | tail -n +2 | sort -k5 -nr
+/dev/loop0p2     90M   71M   15M  83% /home/student/mnt/share
+/dev/vda        252G  6.5G  9.9G  40% /
+/dev/loop0p1     90M   21M   63M  25% /home/student/mnt/data
+/dev/loop0p3     93M   24K   88M   1% /home/student/mnt/archive
+student@vm:~$ # Task 5.6
+student@vm:~$ findmnt -t ext4,ext3,ext2 -o SOURCE,TARGET,FSTYPE
+SOURCE       TARGET                      FSTYPE
+/dev/vda     /                           ext4
+/dev/loop0p1 |-/home/student/mnt/data    ext4
+/dev/loop0p2 |-/home/student/mnt/share   ext3
+/dev/loop0p3 `-/home/student/mnt/archive ext2
+student@vm:~$ # Task 5.7
+student@vm:~$ findmnt -o TARGET,SOURCE,OPTIONS mnt/archive
+TARGET                    SOURCE       OPTIONS
+/home/student/mnt/archive /dev/loop0p3 ro,relatime
+student@vm:~$ findmnt -o TARGET,SOURCE,OPTIONS mnt/data
+TARGET                 SOURCE       OPTIONS
+/home/student/mnt/data /dev/loop0p1 rw,relatime
+student@vm:~$ touch mnt/archive/test.txt
+touch: cannot touch 'mnt/archive/test.txt': Read-only file system
+student@vm:~$ sudo touch mnt/data/test.txt
+student@vm:~$ ls mnt/data
+logs.bin  lost+found  test.txt
+student@vm:~$ # Optional challenge: loop file, file system, mount, check, clean up
+student@vm:~$ dd if=/dev/zero of=disk.img bs=1M count=50
+50+0 records in
+50+0 records out
+52428800 bytes (52 MB, 50 MiB) copied, 0.012482 s, 4.2 GB/s
+student@vm:~$ sudo losetup -fP --show disk.img
+/dev/loop1
+student@vm:~$ sudo mkfs.ext4 -q /dev/loop1
+student@vm:~$ mkdir mnt_test
+student@vm:~$ sudo mount /dev/loop1 mnt_test
+student@vm:~$ df -h mnt_test
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/loop1       43M   24K   40M   1% /home/student/mnt_test
+student@vm:~$ findmnt mnt_test
+TARGET                 SOURCE     FSTYPE OPTIONS
+/home/student/mnt_test /dev/loop1 ext4   rw,relatime
+student@vm:~$ sudo umount mnt_test
+student@vm:~$ sudo losetup -d /dev/loop1
+student@vm:~$ rm -r mnt_test disk.img
+student@vm:~$ sudo losetup -a
+/dev/loop0: [65024]:426304 (/home/student/practice.img)
+student@vm:~$ # Clean up the practice disk
+student@vm:~$ sudo umount mnt/data mnt/share mnt/archive
+student@vm:~$ sudo losetup -d /dev/loop0
+student@vm:~$ sudo losetup -a
+student@vm:~$ rm -r mnt practice.img
+student@vm:~$ ls
+Project_Hub  scheduler.py  task1.log  task2.log  task3.log  task4.log  task5.log
+student@vm:~$ exit
+exit
+
+Script done on 2026-12-21 01:54:46+00:00 [COMMAND_EXIT_CODE="0"]

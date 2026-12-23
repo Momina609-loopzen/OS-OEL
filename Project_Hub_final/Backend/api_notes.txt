@@ -1,0 +1,5 @@
+GET /api/users - returns list of all users
+POST /api/login - authenticates user and returns token
+PUT /api/users/{id} - updates user profile
+DELETE /api/users/{id} - removes user (admin only)
+GET /api/health - service status check

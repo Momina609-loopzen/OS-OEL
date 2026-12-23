@@ -1,0 +1,4 @@
+Wireframe v1: Login page - username, password, button
+Wireframe v2: Dashboard - sidebar menu, project cards
+Wireframe v3: Profile page - avatar, contact details
+Wireframe v4: Settings page - theme toggle

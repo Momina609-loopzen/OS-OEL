@@ -1,0 +1,99 @@
+Script started on 2026-12-21 01:54:40+00:00 [TERM="dumb" TTY="/dev/pts/0" COLUMNS="120" LINES="50"]
+student@vm:~$ # Task 3.1
+student@vm:~$ whoami
+student
+student@vm:~$ id
+uid=1000(student) gid=1000(student) groups=1000(student)
+student@vm:~$ groups
+student
+student@vm:~$ id root
+uid=0(root) gid=0(root) groups=0(root)
+student@vm:~$ groups root
+root : root
+student@vm:~$ # Task 3.2 (no instructor user given, so a test user alice is created first)
+student@vm:~$ sudo useradd -m alice
+student@vm:~$ sudo groupadd DevTeam
+student@vm:~$ sudo usermod -aG DevTeam alice
+student@vm:~$ getent group DevTeam
+DevTeam:x:1003:alice
+student@vm:~$ groups alice
+alice : alice DevTeam
+student@vm:~$ id alice
+uid=1001(alice) gid=1002(alice) groups=1002(alice),1003(DevTeam)
+student@vm:~$ # Task 3.3 - directory permission 750
+student@vm:~$ ls -ld Project_Hub/Backend
+drwxr-xr-x 2 student student 4096 Dec 21 01:54 Project_Hub/Backend
+student@vm:~$ chmod 750 Project_Hub/Backend
+student@vm:~$ ls -ld Project_Hub/Backend
+drwxr-x--- 2 student student 4096 Dec 21 01:54 Project_Hub/Backend
+student@vm:~$ stat -c '%a %A %U:%G %n' Project_Hub/Backend
+750 drwxr-x--- student:student Project_Hub/Backend
+student@vm:~$ # Task 3.3 - file permissions 600, 644, 400, 755 one at a time
+student@vm:~$ ls -l Project_Hub/Testing/test_cases.txt
+-rw-r--r-- 1 student student 154 Dec 21 01:54 Project_Hub/Testing/test_cases.txt
+student@vm:~$ chmod 600 Project_Hub/Testing/test_cases.txt
+student@vm:~$ ls -l Project_Hub/Testing/test_cases.txt
+-rw------- 1 student student 154 Dec 21 01:54 Project_Hub/Testing/test_cases.txt
+student@vm:~$ chmod 644 Project_Hub/Testing/test_cases.txt
+student@vm:~$ ls -l Project_Hub/Testing/test_cases.txt
+-rw-r--r-- 1 student student 154 Dec 21 01:54 Project_Hub/Testing/test_cases.txt
+student@vm:~$ chmod 400 Project_Hub/Testing/test_cases.txt
+student@vm:~$ ls -l Project_Hub/Testing/test_cases.txt
+-r-------- 1 student student 154 Dec 21 01:54 Project_Hub/Testing/test_cases.txt
+student@vm:~$ echo "TC4: extra" >> Project_Hub/Testing/test_cases.txt
+bash: Project_Hub/Testing/test_cases.txt: Permission denied
+student@vm:~$ chmod 755 Project_Hub/Testing/test_cases.txt
+student@vm:~$ ls -l Project_Hub/Testing/test_cases.txt
+-rwxr-xr-x 1 student student 154 Dec 21 01:54 Project_Hub/Testing/test_cases.txt
+student@vm:~$ stat -c '%a %A %n' Project_Hub/Testing/test_cases.txt
+755 -rwxr-xr-x Project_Hub/Testing/test_cases.txt
+student@vm:~$ # Task 3.4
+student@vm:~$ ls -lR Project_Hub
+Project_Hub:
+total 16
+drwxr-x--- 2 student student 4096 Dec 21 01:54 Backend
+drwxr-xr-x 2 student student 4096 Dec 21 01:54 Design
+drwxr-xr-x 2 student student 4096 Dec 21 01:54 Docs
+drwxr-xr-x 2 student student 4096 Dec 21 01:54 Testing
+
+Project_Hub/Backend:
+total 8
+-rw-r--r-- 1 student student 231 Dec 21 01:54 api_notes.txt
+-rw-r--r-- 1 student student 231 Dec 21 01:54 api_notes.txt.bak
+
+Project_Hub/Design:
+total 4
+-rw-r--r-- 1 student student 204 Dec 21 01:54 wireframes.txt
+
+Project_Hub/Docs:
+total 4
+-rw-r--r-- 1 student student 204 Dec 21 01:54 design_copy.txt
+-rw-r--r-- 1 student student   0 Dec 21 01:54 empty_notes.txt
+
+Project_Hub/Testing:
+total 8
+-rw-r--r-- 1 student student  94 Dec 21 01:54 readme.txt
+-rwxr-xr-x 1 student student 154 Dec 21 01:54 test_cases.txt
+student@vm:~$ find Project_Hub -printf '%u:%g  %p\n'
+student:student  Project_Hub
+student:student  Project_Hub/Testing
+student:student  Project_Hub/Testing/readme.txt
+student:student  Project_Hub/Testing/test_cases.txt
+student:student  Project_Hub/Docs
+student:student  Project_Hub/Docs/design_copy.txt
+student:student  Project_Hub/Docs/empty_notes.txt
+student:student  Project_Hub/Backend
+student:student  Project_Hub/Backend/api_notes.txt.bak
+student:student  Project_Hub/Backend/api_notes.txt
+student:student  Project_Hub/Design
+student:student  Project_Hub/Design/wireframes.txt
+student@vm:~$ # Task 3.5
+student@vm:~$ sudo chgrp DevTeam Project_Hub/Backend/api_notes.txt
+student@vm:~$ ls -l Project_Hub/Backend/api_notes.txt
+-rw-r--r-- 1 student DevTeam 231 Dec 21 01:54 Project_Hub/Backend/api_notes.txt
+student@vm:~$ stat -c 'owner=%U group=%G file=%n' Project_Hub/Backend/api_notes.txt
+owner=student group=DevTeam file=Project_Hub/Backend/api_notes.txt
+student@vm:~$ exit
+exit
+
+Script done on 2026-12-21 01:54:42+00:00 [COMMAND_EXIT_CODE="0"]

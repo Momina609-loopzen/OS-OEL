@@ -1,0 +1,3 @@
+TC1: test login with valid credentials - expect success
+TC2: test wrong password - expect error message
+TC3: test api response under 200 ms - expect pass
